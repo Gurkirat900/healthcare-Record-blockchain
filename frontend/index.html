@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>MedChain — Healthcare Records</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/5.7.2/ethers.umd.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700;800&display=swap');
+
+  :root {
+    --bg: #f0f2f5;
+    --surface: #ffffff;
+    --border: #e2e6ea;
+    --accent: #0a5c99;
+    --accent-light: #e8f1fa;
+    --green: #0d9e6e;
+    --green-light: #e6f7f2;
+    --red: #d94040;
+    --red-light: #fdf0f0;
+    --yellow: #c97d10;
+    --yellow-light: #fdf6e8;
+    --text: #1a1f2e;
+    --muted: #6b7280;
+    --mono: 'DM Mono', monospace;
+    --sans: 'Syne', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  /* ── Header ── */
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 60px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .logo {
+    font-size: 1.25rem;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    color: var(--accent);
+  }
+
+  .logo span { color: var(--text); }
+
+  .wallet-section { display: flex; align-items: center; gap: 1rem; }
+
+  .wallet-addr {
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    background: var(--accent-light);
+    color: var(--accent);
+    padding: 0.35rem 0.75rem;
+    border-radius: 6px;
+  }
+
+  /* ── Buttons ── */
+  button {
+    font-family: var(--sans);
+    font-weight: 600;
+    border: none;
+    cursor: pointer;
+    border-radius: 8px;
+    transition: all 0.15s;
+    font-size: 0.85rem;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: #fff;
+    padding: 0.55rem 1.2rem;
+  }
+  .btn-primary:hover { background: #084f85; }
+
+  .btn-success {
+    background: var(--green);
+    color: #fff;
+    padding: 0.55rem 1.2rem;
+  }
+  .btn-success:hover { background: #0b8a5f; }
+
+  .btn-danger {
+    background: var(--red);
+    color: #fff;
+    padding: 0.55rem 1.2rem;
+  }
+  .btn-danger:hover { background: #c03030; }
+
+  .btn-outline {
+    background: transparent;
+    color: var(--accent);
+    border: 1.5px solid var(--accent);
+    padding: 0.5rem 1.1rem;
+  }
+  .btn-outline:hover { background: var(--accent-light); }
+
+  button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  /* ── Layout ── */
+  .container { max-width: 960px; margin: 0 auto; padding: 2rem 1.5rem; }
+
+  /* ── Role Tabs ── */
+  .role-tabs {
+    display: flex;
+    gap: 0.5rem;
+    margin-bottom: 1.75rem;
+    background: var(--surface);
+    padding: 0.4rem;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    width: fit-content;
+  }
+
+  .role-tab {
+    padding: 0.5rem 1.25rem;
+    border-radius: 7px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    background: transparent;
+    color: var(--muted);
+    border: none;
+    transition: all 0.15s;
+  }
+
+  .role-tab.active {
+    background: var(--accent);
+    color: #fff;
+  }
+
+  /* ── Cards ── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.5rem;
+    margin-bottom: 1.25rem;
+  }
+
+  .card-title {
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--muted);
+    margin-bottom: 1.1rem;
+  }
+
+  /* ── Form ── */
+  .form-row {
+    display: flex;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    align-items: flex-end;
+  }
+
+  .form-group { display: flex; flex-direction: column; gap: 0.35rem; flex: 1; min-width: 160px; }
+
+  label { font-size: 0.8rem; font-weight: 600; color: var(--muted); }
+
+  input {
+    font-family: var(--mono);
+    font-size: 0.85rem;
+    padding: 0.55rem 0.85rem;
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    outline: none;
+    background: var(--bg);
+    color: var(--text);
+    transition: border 0.15s;
+  }
+  input:focus { border-color: var(--accent); background: #fff; }
+
+  /* ── Record Display ── */
+  .record-box {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1rem 1.25rem;
+    font-family: var(--mono);
+    font-size: 0.82rem;
+    line-height: 1.8;
+  }
+
+  .record-box .field { display: flex; gap: 0.75rem; }
+  .record-box .key { color: var(--muted); min-width: 100px; }
+  .record-box .val { color: var(--text); font-weight: 500; }
+
+  /* ── Access List ── */
+  .access-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.75rem 1rem;
+    background: var(--bg);
+    border-radius: 8px;
+    margin-bottom: 0.5rem;
+    font-family: var(--mono);
+    font-size: 0.8rem;
+  }
+
+  .badge {
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 0.2rem 0.6rem;
+    border-radius: 4px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .badge-green { background: var(--green-light); color: var(--green); }
+  .badge-yellow { background: var(--yellow-light); color: var(--yellow); }
+  .badge-red { background: var(--red-light); color: var(--red); }
+
+  /* ── Toast ── */
+  #toast {
+    position: fixed;
+    bottom: 1.5rem;
+    right: 1.5rem;
+    background: var(--text);
+    color: #fff;
+    padding: 0.75rem 1.25rem;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    max-width: 320px;
+    opacity: 0;
+    transform: translateY(10px);
+    transition: all 0.25s;
+    z-index: 999;
+  }
+  #toast.show { opacity: 1; transform: translateY(0); }
+  #toast.success { background: var(--green); }
+  #toast.error { background: var(--red); }
+
+  /* ── Connect Screen ── */
+  #connect-screen {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 70vh;
+    text-align: center;
+    gap: 1rem;
+  }
+
+  #connect-screen h1 { font-size: 2rem; font-weight: 800; letter-spacing: -1px; }
+  #connect-screen p { color: var(--muted); font-size: 0.95rem; max-width: 360px; }
+
+  .connect-btn {
+    background: var(--accent);
+    color: #fff;
+    padding: 0.85rem 2rem;
+    font-size: 1rem;
+    border-radius: 10px;
+    margin-top: 0.5rem;
+  }
+
+  #app { display: none; }
+
+  .section-title {
+    font-size: 1.3rem;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    margin-bottom: 1.25rem;
+  }
+
+  .divider { height: 1px; background: var(--border); margin: 1.25rem 0; }
+
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  @media (max-width: 600px) { .two-col { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+
+<!-- ── CONFIG — update these after deployment ── -->
+<script>
+  // !! TEAMMATE: Update these two values after deploying contract on Remix !!
+  const CONTRACT_ADDRESS = "0x342beb41044F0054555EC49eC49a69245BfA18Fb"; // Your deployed contract address here
+  const API_BASE = "YOUR_NGROK_URL_HERE"; // e.g. https://xxxx.ngrok-free.app
+
+  const ABI = [
+    "function registerDoctor(address _doctor)",
+    "function registerPatient(address _patient, string _patientID)",
+    "function requestAccess(string _patientID)",
+    "function approveAccess(address _doctor)",
+    "function revokeAccess(address _doctor)",
+    "function isAccessApproved(string _patientID, address _doctor) view returns (bool)",
+    "function isAccessRequested(string _patientID, address _doctor) view returns (bool)",
+    "function getPatientID(address _patient) view returns (string)",
+    "function isDoctor(address) view returns (bool)",
+    "function isPatient(address) view returns (bool)",
+    "function admin() view returns (address)",
+    "event AccessRequested(address indexed doctor, string patientID)",
+    "event AccessApproved(address indexed doctor, string patientID)",
+    "event AccessRevoked(address indexed doctor, string patientID)"
+  ];
+</script>
+
+<header>
+  <div class="logo">Med<span>Chain</span></div>
+  <div class="wallet-section">
+    <div class="wallet-addr" id="wallet-display">Not connected</div>
+  </div>
+</header>
+
+<!-- Connect Screen -->
+<div id="connect-screen" class="container">
+  <h1>Healthcare on Blockchain</h1>
+  <p>Connect your Metamask wallet to access the healthcare record management system.</p>
+  <button class="connect-btn" onclick="connectWallet()">Connect Metamask</button>
+</div>
+
+<!-- Main App -->
+<div id="app" class="container">
+
+  <!-- Role Tabs -->
+  <div class="role-tabs">
+    <button class="role-tab active" onclick="switchRole('admin')">Admin</button>
+    <button class="role-tab" onclick="switchRole('doctor')">Doctor</button>
+    <button class="role-tab" onclick="switchRole('patient')">Patient</button>
+  </div>
+
+  <!-- ── ADMIN PANEL ── -->
+  <div id="panel-admin">
+    <div class="section-title">Admin Panel</div>
+
+    <div class="card">
+      <div class="card-title">Register Doctor</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Doctor Wallet Address</label>
+          <input id="reg-doctor-addr" placeholder="0x..." />
+        </div>
+        <button class="btn-primary" onclick="registerDoctor()">Register Doctor</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Register Patient</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Patient Wallet Address</label>
+          <input id="reg-patient-addr" placeholder="0x..." />
+        </div>
+        <div class="form-group" style="max-width:140px">
+          <label>Patient ID</label>
+          <input id="reg-patient-id" placeholder="P001" />
+        </div>
+        <button class="btn-primary" onclick="registerPatient()">Register Patient</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Add Patient Record (Hyperledger)</div>
+      <div class="form-row">
+        <div class="form-group" style="max-width:120px">
+          <label>Patient ID</label>
+          <input id="add-pid" placeholder="P001" />
+        </div>
+        <div class="form-group">
+          <label>Full Name</label>
+          <input id="add-name" placeholder="John Doe" />
+        </div>
+        <div class="form-group">
+          <label>Diagnosis</label>
+          <input id="add-diagnosis" placeholder="Diabetes" />
+        </div>
+        <div class="form-group">
+          <label>Doctor</label>
+          <input id="add-doctor" placeholder="Dr. Ahmed" />
+        </div>
+        <div class="form-group" style="max-width:140px">
+          <label>Date</label>
+          <input id="add-date" type="date" />
+        </div>
+        <button class="btn-success" onclick="addRecord()">Add Record</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── DOCTOR PANEL ── -->
+  <div id="panel-doctor" style="display:none">
+    <div class="section-title">Doctor Panel</div>
+
+    <div class="two-col">
+      <div class="card">
+        <div class="card-title">Request Access to Patient</div>
+        <div class="form-row" style="flex-direction:column; align-items:stretch">
+          <div class="form-group">
+            <label>Patient ID</label>
+            <input id="req-patient-id" placeholder="P001" />
+          </div>
+          <button class="btn-primary" onclick="requestAccess()">Request Access</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">View Patient Record</div>
+        <div class="form-row" style="flex-direction:column; align-items:stretch">
+          <div class="form-group">
+            <label>Patient ID</label>
+            <input id="view-patient-id" placeholder="P001" />
+          </div>
+          <button class="btn-success" onclick="viewRecord()">Fetch Record</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" id="record-result" style="display:none">
+      <div class="card-title">Patient Record</div>
+      <div class="record-box" id="record-content"></div>
+    </div>
+  </div>
+
+  <!-- ── PATIENT PANEL ── -->
+  <div id="panel-patient" style="display:none">
+    <div class="section-title">Patient Panel</div>
+
+    <div class="card">
+      <div class="card-title">Check Pending Access Request</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Doctor Wallet Address</label>
+          <input id="check-doctor-addr" placeholder="0x..." />
+        </div>
+        <button class="btn-outline" onclick="checkRequest()">Check Request</button>
+      </div>
+      <div id="check-result" style="margin-top:1rem; display:none"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Approve Doctor Access</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Doctor Wallet Address</label>
+          <input id="approve-doctor-addr" placeholder="0x..." />
+        </div>
+        <button class="btn-success" onclick="approveAccess()">Approve via Metamask</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Revoke Doctor Access</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Doctor Wallet Address</label>
+          <input id="revoke-doctor-addr" placeholder="0x..." />
+        </div>
+        <button class="btn-danger" onclick="revokeAccess()">Revoke Access</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">View My Record</div>
+      <div class="form-row">
+        <div class="form-group" style="max-width:160px">
+          <label>My Patient ID</label>
+          <input id="my-patient-id" placeholder="P001" />
+        </div>
+        <button class="btn-outline" onclick="viewMyRecord()">View Record</button>
+      </div>
+      <div id="my-record-result" style="display:none; margin-top:1rem">
+        <div class="record-box" id="my-record-content"></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<script>
+  let provider, signer, contract, currentAddress;
+
+  // ── Connect Wallet ──
+  async function connectWallet() {
+    if (!window.ethereum) return toast("Metamask not found! Please install it.", "error");
+    try {
+      provider = new ethers.providers.Web3Provider(window.ethereum);
+      await provider.send("eth_requestAccounts", []);
+      signer = provider.getSigner();
+      currentAddress = await signer.getAddress();
+      contract = new ethers.Contract(CONTRACT_ADDRESS, ABI, signer);
+
+      document.getElementById("wallet-display").textContent =
+        currentAddress.slice(0, 6) + "..." + currentAddress.slice(-4);
+      document.getElementById("connect-screen").style.display = "none";
+      document.getElementById("app").style.display = "block";
+
+      toast("Wallet connected!", "success");
+    } catch (e) {
+      toast("Connection failed: " + e.message, "error");
+    }
+  }
+
+  // ── Switch Role Panels ──
+  function switchRole(role) {
+    ["admin", "doctor", "patient"].forEach(r => {
+      document.getElementById("panel-" + r).style.display = r === role ? "block" : "none";
+    });
+    document.querySelectorAll(".role-tab").forEach((t, i) => {
+      t.classList.toggle("active", ["admin","doctor","patient"][i] === role);
+    });
+  }
+
+  // ── Admin: Register Doctor ──
+  async function registerDoctor() {
+    const addr = document.getElementById("reg-doctor-addr").value.trim();
+    if (!addr) return toast("Enter doctor address", "error");
+    try {
+      const tx = await contract.registerDoctor(addr);
+      toast("Registering doctor...");
+      await tx.wait();
+      toast("Doctor registered!", "success");
+    } catch (e) {
+      toast(e.reason || e.message, "error");
+    }
+  }
+
+  // ── Admin: Register Patient ──
+  async function registerPatient() {
+    const addr = document.getElementById("reg-patient-addr").value.trim();
+    const pid = document.getElementById("reg-patient-id").value.trim();
+    if (!addr || !pid) return toast("Fill all fields", "error");
+    try {
+      const tx = await contract.registerPatient(addr, pid);
+      toast("Registering patient...");
+      await tx.wait();
+      toast("Patient registered!", "success");
+    } catch (e) {
+      toast(e.reason || e.message, "error");
+    }
+  }
+
+  // ── Admin: Add Record (Hyperledger) ──
+  async function addRecord() {
+    const pid = document.getElementById("add-pid").value.trim();
+    const name = document.getElementById("add-name").value.trim();
+    const diagnosis = document.getElementById("add-diagnosis").value.trim();
+    const doctor = document.getElementById("add-doctor").value.trim();
+    const date = document.getElementById("add-date").value.trim();
+    if (!pid || !name || !diagnosis || !doctor || !date) return toast("Fill all fields", "error");
+
+    try {
+      const res = await apiFetch("/api/health/addRecord", "POST", { patientID: pid, name, diagnosis, doctor, date });
+      toast(res.message || "Record added!", "success");
+    } catch (e) {
+      toast(e.message, "error");
+    }
+  }
+
+  // ── Doctor: Request Access ──
+  async function requestAccess() {
+    const pid = document.getElementById("req-patient-id").value.trim();
+    if (!pid) return toast("Enter patient ID", "error");
+    try {
+      const tx = await contract.requestAccess(pid);
+      toast("Sending request...");
+      await tx.wait();
+      toast("Access requested! Waiting for patient approval.", "success");
+    } catch (e) {
+      toast(e.reason || e.message, "error");
+    }
+  }
+
+  // ── Doctor: View Record ──
+  async function viewRecord() {
+    const pid = document.getElementById("view-patient-id").value.trim();
+    if (!pid) return toast("Enter patient ID", "error");
+
+    try {
+      // Check if access is approved on Solidity contract
+      const approved = await contract.isAccessApproved(pid, currentAddress);
+      if (!approved) return toast("Access not approved by patient yet", "error");
+
+      // Fetch from Hyperledger via backend
+      const res = await apiFetch("/api/health/getRecord/" + pid, "GET");
+      showRecord(res, "record-content");
+      document.getElementById("record-result").style.display = "block";
+      toast("Record fetched!", "success");
+    } catch (e) {
+      toast(e.message, "error");
+    }
+  }
+
+  // ── Patient: Check Request ──
+  async function checkRequest() {
+    const doctorAddr = document.getElementById("check-doctor-addr").value.trim();
+    if (!doctorAddr) return toast("Enter doctor address", "error");
+
+    try {
+      const myPID = await contract.getPatientID(currentAddress);
+      if (!myPID) return toast("Your address is not registered as a patient", "error");
+
+      const requested = await contract.isAccessRequested(myPID, doctorAddr);
+      const approved = await contract.isAccessApproved(myPID, doctorAddr);
+
+      const el = document.getElementById("check-result");
+      el.style.display = "block";
+
+      if (approved) {
+        el.innerHTML = `<span class="badge badge-green">Access Granted</span>`;
+      } else if (requested) {
+        el.innerHTML = `<span class="badge badge-yellow">Pending Request</span> — Doctor is waiting for your approval`;
+      } else {
+        el.innerHTML = `<span class="badge badge-red">No Request</span> — No pending request from this doctor`;
+      }
+    } catch (e) {
+      toast(e.reason || e.message, "error");
+    }
+  }
+
+  // ── Patient: Approve Access ──
+  async function approveAccess() {
+    const addr = document.getElementById("approve-doctor-addr").value.trim();
+    if (!addr) return toast("Enter doctor address", "error");
+    try {
+      const tx = await contract.approveAccess(addr);
+      toast("Approving...");
+      await tx.wait();
+      toast("Access approved!", "success");
+    } catch (e) {
+      toast(e.reason || e.message, "error");
+    }
+  }
+
+  // ── Patient: Revoke Access ──
+  async function revokeAccess() {
+    const addr = document.getElementById("revoke-doctor-addr").value.trim();
+    if (!addr) return toast("Enter doctor address", "error");
+    try {
+      const tx = await contract.revokeAccess(addr);
+      toast("Revoking...");
+      await tx.wait();
+      toast("Access revoked!", "success");
+    } catch (e) {
+      toast(e.reason || e.message, "error");
+    }
+  }
+
+  // ── Patient: View Own Record ──
+  async function viewMyRecord() {
+    const pid = document.getElementById("my-patient-id").value.trim();
+    if (!pid) return toast("Enter your patient ID", "error");
+    try {
+      const res = await apiFetch("/api/health/getRecord/" + pid, "GET");
+      showRecord(res, "my-record-content");
+      document.getElementById("my-record-result").style.display = "block";
+    } catch (e) {
+      toast(e.message, "error");
+    }
+  }
+
+  // ── Helpers ──
+  function showRecord(data, elementId) {
+    const el = document.getElementById(elementId);
+    el.innerHTML = `
+      <div class="field"><span class="key">Patient ID</span><span class="val">${data.patientID}</span></div>
+      <div class="field"><span class="key">Name</span><span class="val">${data.name}</span></div>
+      <div class="field"><span class="key">Diagnosis</span><span class="val">${data.diagnosis}</span></div>
+      <div class="field"><span class="key">Doctor</span><span class="val">${data.doctor}</span></div>
+      <div class="field"><span class="key">Date</span><span class="val">${data.date}</span></div>
+      <div class="field"><span class="key">Access List</span><span class="val">${data.accessList.length ? data.accessList.join(', ') : 'None'}</span></div>
+    `;
+  }
+
+  async function apiFetch(endpoint, method = "GET", body = null) {
+    const options = {
+      method,
+      headers: {
+        "Content-Type": "application/json",
+        "ngrok-skip-browser-warning": "true"
+      }
+    };
+    if (body) options.body = JSON.stringify(body);
+    const res = await fetch(API_BASE + endpoint, options);
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "API error");
+    return data;
+  }
+
+  function toast(msg, type = "") {
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.className = "show " + type;
+    setTimeout(() => el.className = "", 3000);
+  }
+</script>
+</body>
+</html>
